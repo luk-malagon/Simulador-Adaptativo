@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prototipo de Plataforma de Aprendizaje Adaptativo (IA) — Álgebra con enteros</title>
+  <style>
+    :root{
+      --bg:#ffffff; --text:#111827; --muted:#6b7280; --border:#e5e7eb; --card:#ffffff;
+      --accent:#2563eb; --accent2:#1d4ed8; --ok:#16a34a; --warn:#d97706; --bad:#dc2626;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Inter,Ubuntu,"Helvetica Neue",Arial}
+    .container{max-width:980px;margin:0 auto;padding:24px}
+    header{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;border-radius:12px;padding:16px 20px;margin-bottom:16px}
+    header .grid{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}
+    header h1{margin:0;font-size:20px;font-weight:900;letter-spacing:.2px;text-align:center}
+    header .subtitle{color:rgba(255,255,255,.9);margin-top:6px;text-align:center;font-size:12px}
+    .btn{appearance:none;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:10px 14px;background:rgba(255,255,255,.15);color:#fff;font-weight:600;cursor:pointer}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px}
+    .input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:#fff;color:var(--text)}
+    .grid{display:grid;gap:16px}
+    .center{display:flex;justify-content:center;align-items:center}
+    .progress{height:10px;border-radius:999px;background:#f3f4f6;overflow:hidden;border:1px solid var(--border)}
+    .progress>span{display:block;height:100%;width:0%;background:var(--accent);transition:width .3s ease}
+    .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+    .badge{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#f8fafc;border:1px solid var(--border);color:var(--muted);font-size:12px}
+    .stem{font-size:22px;font-weight:800;line-height:1.3}
+    .options{display:grid;gap:10px}
+    .option{padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:#fff;color:var(--text);text-align:left;cursor:pointer}
+    .option[disabled]{opacity:.6;cursor:not-allowed}
+    .option.k-correct{border-color:var(--ok);background:#f0fdf4}
+    .option.k-partial{border-color:var(--warn);background:#fffbeb}
+    .panel-feedback{border-left:4px solid var(--border);padding:12px 16px;border-radius:10px;background:#f8fafc}
+    .panel-feedback.ok{border-left-color:var(--ok)}
+    .panel-feedback.partial{border-left-color:var(--warn)}
+    .panel-feedback .title{font-weight:800;margin-bottom:6px}
+    .panel-feedback .small{font-size:13px;color:var(--muted)}
+    .stat{padding:12px 14px;background:#fff;border:1px solid var(--border);border-radius:10px}
+    @media (min-width:880px){.quiz-layout{display:grid;grid-template-columns:2fr 1fr;gap:20px}}
+    footer .bar{background:linear-gradient(90deg,var(--accent2),var(--accent));color:#fff;border-radius:12px;padding:12px 20px;text-align:center;font-size:13px}
+  </style>
+</head>
+<body>
+  <div class="container" id="app" aria-live="polite">
+    <header>
+      <div class="grid">
+        <div>
+          <h1 aria-label="Título de la plataforma">Prototipo de Plataforma de Aprendizaje Adaptativo potenciado con IA</h1>
+          <div class="subtitle">Tesis para Doctorado en Pedagogía e Investigación Educativa</div>
+        </div>
+        <div style="justify-self:end;display:flex;gap:8px;align-items:center">
+          <button id="btn-reset" class="btn" title="Reiniciar sesión">Reiniciar sesión</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- LOGIN -->
+    <section id="screen-login" class="grid" role="region" aria-labelledby="login-title">
+      <div class="card login-card">
+        <h2 id="login-title" style="margin-top:0">Bienvenido</h2>
+        <p style="color:var(--muted);margin-top:6px">Ingresa tu nombre para comenzar.</p>
+        <div class="grid" style="margin-top:12px">
+          <label for="input-name">Nombre del estudiante</label>
+          <input id="input-name" class="input" type="text" placeholder="Escribe tu nombre…" autocomplete="name" />
+          <div class="center" style="margin-top:12px">
+            <button id="btn-start" class="btn" style="background:var(--accent);border-color:var(--accent)">Entrar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUIZ -->
+    <section id="screen-quiz" class="grid" role="region" aria-labelledby="quiz-title">
+      <div class="quiz-layout">
+        <div class="card">
+          <div class="meta">
+            <div class="badge" id="meta-student">👤 <span></span></div>
+            <div class="badge" id="meta-skill">📘 <span></span></div>
+            <div class="badge" id="meta-level">⚡ <span></span></div>
+            <div class="badge" id="meta-score">🏆 <span>0 pts</span></div>
+          </div>
+          <div class="grid" style="margin-top:10px">
+            <div class="progress" aria-label="Progreso" aria-valuemin="0" aria-valuemax="100"><span id="bar"></span></div>
+          </div>
+          <div class="grid" style="margin-top:16px">
+            <div class="stem" id="stem" aria-live="polite">Enunciado</div>
+            <div class="options" id="options" role="group" aria-label="Opciones de respuesta"></div>
+            <div class="panel-feedback" id="feedback" style="display:none" aria-live="polite"></div>
+            <footer>
+              <div class="row">
+                <button id="btn-hint" class="btn" style="background:#fff;color:var(--text);border:1px solid var(--border)" aria-describedby="hint-note">Pista (−1)</button>
+                <span id="hint-note" class="badge">Usa la pista si lo necesitas.</span>
+                <div style="flex:1"></div>
+                <button id="btn-next" class="btn" style="background:var(--ok);border-color:var(--ok)" disabled>Siguiente →</button>
+              </div>
+              <div class="small" style="margin-top:8px;color:var(--muted)">Accesos rápidos: teclas 1–5 para elegir opción, Enter para continuar.</div>
+            </footer>
+          </div>
+        </div>
+        <aside class="card" aria-label="Ayuda y recordatorios">
+          <h3 style="margin-top:0">Reglas rápidas</h3>
+          <ul style="line-height:1.7;color:var(--muted);padding-left:18px">
+            <li><strong>Signos iguales</strong> (− + −): suma valores absolutos y conserva el signo.</li>
+            <li><strong>Restar un negativo</strong>: 5 − (−2) = 5 + 2.</li>
+            <li><strong>Signos en producto</strong>: (−)×(−)=+, (−)×(+)=−.</li>
+            <li><strong>Orden de operaciones</strong>: paréntesis → multiplicación/división → suma/resta.</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- SUMMARY -->
+    <section id="screen-summary" class="grid" role="region" aria-labelledby="summary-title">
+      <div class="card">
+        <h2 id="summary-title" style="margin-top:0">Resumen de la sesión</h2>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+          <div class="stat"><strong>Estudiante:</strong> <span id="sum-student"></span></div>
+          <div class="stat"><strong>Puntaje:</strong> <span id="sum-score"></span></div>
+          <div class="stat"><strong>Preguntas:</strong> <span id="sum-count"></span></div>
+          <div class="stat"><strong>Aciertos:</strong> <span id="sum-correct"></span></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h3 style="margin-top:0">Diagnóstico de errores y recomendaciones</h3>
+          <ul id="sum-errors" style="line-height:1.8;color:var(--muted)"></ul>
+        </div>
+        <div class="center" style="margin-top:16px">
+          <button id="btn-again" class="btn" style="background:var(--accent);border-color:var(--accent)">Nueva sesión</button>
+        </div>
+        <div style="margin-top:16px;color:var(--muted);font-size:12px">
+          Este es solo un prototipo de una plataforma de aprendizaje adaptativo impulsado con redes neuronales. Puede contener errores y tiene fines de demostración/ilustración.
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer style="margin-top:32px">
+    <div class="bar">
+      Autor: <strong>Mtro. Brandon Daniel Malagón Rodríguez</strong> · Contacto: 
+      <a href="mailto:luk.malagon@gmail.com" style="color:#fff;text-decoration:underline">luk.malagon@gmail.com</a>
+    </div>
+  </footer>
+
+  <script>
+    // ===== Banco de preguntas =====
+    const Q = [
+      { id:"NEG_SUM_01", skill:"suma_resta_enteros", level:1, stem_es:"¿Cuál es el resultado de −3 + (−5)?",
+        options:[
+          {text_es:"−8", key:"correcta"}, {text_es:"+8", key:"suma_signos_iguales_mal"}, {text_es:"−2", key:"confunde_valor_absoluto"}, {text_es:"+2", key:"invierte_signo"}, {text_es:"0", key:"anula_sumas_opuestas"}
+        ],
+        feedback:{
+          correct_es:"Sumar dos negativos: se suman valores absolutos y se conserva el signo negativo: 3+5=8 ⇒ −8.",
+          partials_es:{
+            suma_signos_iguales_mal:"Con signos iguales no se vuelve positivo: se suman 3 y 5 y el signo queda negativo.",
+            confunde_valor_absoluto:"No ignores los signos. Ambos son negativos: suma 3 y 5 y conserva el negativo.",
+            invierte_signo:"Si ambos sumandos son negativos, el total no puede ser positivo.",
+            anula_sumas_opuestas:"La anulación a 0 ocurre con opuestos como +5 y −5; aquí ambos son negativos."
+          },
+          hint_es:"¿Los signos son iguales? Suma valores absolutos y conserva el signo."
+        },
+        siguiente_si_correcta:"NEG_SUM_02",
+        siguientes_por_error:{suma_signos_iguales_mal:"NEG_SUM_REFUERZO_01", confunde_valor_absoluto:"NEG_SUM_REFUERZO_02", invierte_signo:"NEG_SUM_REFUERZO_03", anula_sumas_opuestas:"NEG_SUM_REFUERZO_04"}
+      },
+      { id:"NEG_SUM_02", skill:"suma_resta_enteros", level:2, stem_es:"Resuelve: −7 + (−4) =",
+        options:[
+          {text_es:"−11", key:"correcta"},{text_es:"+11", key:"suma_signos_iguales_mal"},{text_es:"−3", key:"confunde_valor_absoluto"},{text_es:"+3", key:"invierte_signo"},{text_es:"0", key:"anula_sumas_opuestas"}
+        ],
+        feedback:{
+          correct_es:"Ambos negativos ⇒ suma 7+4=11 y conserva el negativo: −11.",
+          partials_es:{
+            suma_signos_iguales_mal:"Dos negativos no dan positivo. Conserva el signo negativo.",
+            confunde_valor_absoluto:"No te quedes con 7−4: con signos iguales se suman absolutos.",
+            invierte_signo:"Revisa el signo final: dos negativos sumados conservan el negativo.",
+            anula_sumas_opuestas:"No son opuestos (−7 y +7); aquí ambos son negativos."
+          },
+          hint_es:"Suma valores absolutos y decide el signo según los sumandos."
+        },
+        siguiente_si_correcta:"NEG_SUM_03",
+        siguientes_por_error:{suma_signos_iguales_mal:"NEG_SUM_REFUERZO_01", confunde_valor_absoluto:"NEG_SUM_REFUERZO_02", invierte_signo:"NEG_SUM_REFUERZO_03", anula_sumas_opuestas:"NEG_SUM_REFUERZO_04"}
+      },
+      { id:"NEG_SUM_03", skill:"suma_resta_enteros", level:3, stem_es:"Calcula: −12 + 7 =",
+        options:[
+          {text_es:"−5", key:"correcta"},{text_es:"+5", key:"invierte_signo"},{text_es:"19", key:"confunde_valor_absoluto"},{text_es:"0", key:"anula_sumas_opuestas"},{text_es:"−19", key:"suma_signos_iguales_mal"}
+        ],
+        feedback:{
+          correct_es:"Signos distintos: resta 12−7=5 y toma el signo del mayor en valor absoluto (12 ⇒ negativo): −5.",
+          partials_es:{
+            invierte_signo:"Al final toma el signo del número con mayor valor absoluto (12): debe ser negativo.",
+            confunde_valor_absoluto:"No se suman 12 y 7: con signos distintos se restan valores absolutos.",
+            anula_sumas_opuestas:"No son opuestos (−12 y +12 serían opuestos).",
+            suma_signos_iguales_mal:"No son signos iguales; aquí se restan valores absolutos."
+          },
+          hint_es:"¿Signos distintos? Resta absolutos y usa el signo del mayor absoluto."
+        },
+        siguiente_si_correcta:"NEG_RES_01",
+        siguientes_por_error:{invierte_signo:"NEG_SUM_REFUERZO_03", confunde_valor_absoluto:"NEG_SUM_REFUERZO_02", anula_sumas_opuestas:"NEG_SUM_REFUERZO_04", suma_signos_iguales_mal:"NEG_SUM_REFUERZO_01"}
+      },
+      { id:"NEG_SUM_REFUERZO_01", skill:"suma_resta_enteros", level:1, stem_es:"Refuerzo: (−2) + (−3) =",
+        options:[{text_es:"−5", key:"correcta"},{text_es:"+5", key:"suma_signos_iguales_mal"},{text_es:"−1", key:"confunde_valor_absoluto"},{text_es:"+1", key:"invierte_signo"},{text_es:"0", key:"anula_sumas_opuestas"}],
+        feedback:{correct_es:"Dos negativos ⇒ suma 2+3=5 y conserva el signo negativo.",partials_es:{suma_signos_iguales_mal:"Suma de negativos no se vuelve positiva.",confunde_valor_absoluto:"No restes 3−2; con signos iguales se suman absolutos.",invierte_signo:"Ambos negativos: el total no puede ser positivo.",anula_sumas_opuestas:"No son opuestos."},hint_es:"Signos iguales → suma absolutos y conserva el signo."},
+        siguiente_si_correcta:"NEG_SUM_02", siguientes_por_error:{}
+      },
+      { id:"NEG_SUM_REFUERZO_02", skill:"suma_resta_enteros", level:1, stem_es:"Refuerzo: (−6) + (−1) =",
+        options:[{text_es:"−7", key:"correcta"},{text_es:"+7", key:"suma_signos_iguales_mal"},{text_es:"−5", key:"confunde_valor_absoluto"},{text_es:"+5", key:"invierte_signo"},{text_es:"0", key:"anula_sumas_opuestas"}],
+        feedback:{correct_es:"Conserva el signo negativo y suma 6+1=7.",partials_es:{suma_signos_iguales_mal:"Dos negativos no producen un positivo.",confunde_valor_absoluto:"No restes 6−1: con signos iguales se suman absolutos.",invierte_signo:"Comprueba el signo final.",anula_sumas_opuestas:"No se anulan porque no son opuestos."},hint_es:"Observa que ambos sumandos son negativos."},
+        siguiente_si_correcta:"NEG_SUM_02", siguientes_por_error:{}
+      },
+      { id:"NEG_SUM_REFUERZO_03", skill:"suma_resta_enteros", level:1, stem_es:"Refuerzo: (−4) + (−5) =",
+        options:[{text_es:"−9", key:"correcta"},{text_es:"+9", key:"suma_signos_iguales_mal"},{text_es:"−1", key:"confunde_valor_absoluto"},{text_es:"+1", key:"invierte_signo"},{text_es:"0", key:"anula_sumas_opuestas"}],
+        feedback:{correct_es:"Suma 4+5=9 y conserva el signo negativo.",partials_es:{suma_signos_iguales_mal:"No puede volverse positivo.",confunde_valor_absoluto:"No mezcles con resta: son signos iguales.",invierte_signo:"Ambos negativos: el resultado también es negativo.",anula_sumas_opuestas:"No son opuestos."},hint_es:"Signos iguales → suma absolutos."},
+        siguiente_si_correcta:"NEG_SUM_02", siguientes_por_error:{}
+      },
+      { id:"NEG_SUM_REFUERZO_04", skill:"suma_resta_enteros", level:1, stem_es:"Refuerzo: (−3) + (−3) =",
+        options:[{text_es:"−6", key:"correcta"},{text_es:"+6", key:"suma_signos_iguales_mal"},{text_es:"−3", key:"confunde_valor_absoluto"},{text_es:"+3", key:"invierte_signo"},{text_es:"0", key:"anula_sumas_opuestas"}],
+        feedback:{correct_es:"Suma 3+3=6 y conserva el signo negativo.",partials_es:{suma_signos_iguales_mal:"No puede ser positivo.",confunde_valor_absoluto:"No ignores los signos.",invierte_signo:"Ambos negativos ⇒ negativo.",anula_sumas_opuestas:"Solo se anulan opuestos como −3 y +3."},hint_es:"¿Son opuestos? Aquí no: ambos son negativos."},
+        siguiente_si_correcta:"NEG_SUM_02", siguientes_por_error:{}
+      },
+      { id:"NEG_RES_01", skill:"suma_resta_enteros", level:2, stem_es:"¿Cuál es el resultado de 5 − (−2)?",
+        options:[{text_es:"7", key:"correcta"},{text_es:"−7", key:"resta_negativo_mal"},{text_es:"3", key:"confunde_valor_absoluto"},{text_es:"−3", key:"invierte_signo"},{text_es:"0", key:"anula_sumas_opuestas"}],
+        feedback:{correct_es:"Restar un negativo es sumar su opuesto: 5 − (−2) = 5 + 2 = 7.",partials_es:{resta_negativo_mal:"Recuerda: 5 − (−2) equivale a 5 + 2, no a 5 − 2.",confunde_valor_absoluto:"No ignores los signos al restar: el segundo término es negativo.",invierte_signo:"Cuidado al cambiar signos: restar un negativo aumenta el total.",anula_sumas_opuestas:"No hay opuestos en 5 y −2."},hint_es:"Sustituye ‘−(−2)’ por ‘+2’. ¿Qué obtienes?"},
+        siguiente_si_correcta:"NEG_PROD_01", siguientes_por_error:{resta_negativo_mal:"NEG_RES_REFUERZO_01"}
+      },
+      { id:"NEG_RES_REFUERZO_01", skill:"suma_resta_enteros", level:1, stem_es:"Refuerzo: 4 − (−3) =",
+        options:[{text_es:"7", key:"correcta"},{text_es:"1", key:"resta_negativo_mal"},{text_es:"−7", key:"invierte_signo"},{text_es:"−1", key:"confunde_valor_absoluto"},{text_es:"0", key:"anula_sumas_opuestas"}],
+        feedback:{correct_es:"4 − (−3) = 4 + 3 = 7.",partials_es:{resta_negativo_mal:"Restar un negativo es sumar su opuesto.",invierte_signo:"El resultado debe aumentar, no disminuir.",confunde_valor_absoluto:"No pierdas el signo del segundo término.",anula_sumas_opuestas:"No se trata de opuestos exactos."},hint_es:"Cambia ‘−(−3)’ por ‘+3’."},
+        siguiente_si_correcta:"NEG_RES_01", siguientes_por_error:{}
+      },
+      { id:"NEG_PROD_01", skill:"producto_cociente_enteros", level:2, stem_es:"Evalúa: (−3) × (−2) =",
+        options:[{text_es:"+6", key:"correcta"},{text_es:"−6", key:"producto_signos_mal"},{text_es:"+1", key:"confunde_valor_absoluto"},{text_es:"−1", key:"invierte_signo"},{text_es:"0", key:"anula_sumas_opuestas"}],
+        feedback:{correct_es:"Producto de signos: (−)×(−)=+. 3×2=6.",partials_es:{producto_signos_mal:"Regla: (−)×(−)=+, (−)×(+)=−, (+)×(−)=−, (+)×(+)=+.",confunde_valor_absoluto:"No olvides el signo del resultado.",invierte_signo:"Verifica la regla de signos para multiplicación.",anula_sumas_opuestas:"La anulación a 0 no aplica en productos salvo que uno sea 0."},hint_es:"Recita la regla de signos y luego multiplica valores absolutos."},
+        siguiente_si_correcta:"ORD_01", siguientes_por_error:{producto_signos_mal:"NEG_PROD_REFUERZO_01"}
+      },
+      { id:"NEG_PROD_REFUERZO_01", skill:"producto_cociente_enteros", level:1, stem_es:"Refuerzo: (−4) × (−3) =",
+        options:[{text_es:"+12", key:"correcta"},{text_es:"−12", key:"producto_signos_mal"},{text_es:"+1", key:"confunde_valor_absoluto"},{text_es:"−1", key:"invierte_signo"},{text_es:"0", key:"anula_sumas_opuestas"}],
+        feedback:{correct_es:"(−)×(−)=+. 4×3=12.",partials_es:{producto_signos_mal:"Repite la regla: dos negativos dan positivo.",confunde_valor_absoluto:"Incluye el signo del resultado.",invierte_signo:"No cambies el signo final.",anula_sumas_opuestas:"No es suma: es producto."},hint_es:"Piensa en la regla de signos antes de multiplicar."},
+        siguiente_si_correcta:"NEG_PROD_01", siguientes_por_error:{}
+      },
+      { id:"ORD_01", skill:"orden_operaciones", level:2, stem_es:"Resuelve: 3 + (−2) × (−4) =",
+        options:[{text_es:"11", key:"correcta"},{text_es:"−5", key:"prioridad_operaciones"},{text_es:"−11", key:"producto_signos_mal"},{text_es:"+5", key:"invierte_signo"},{text_es:"0", key:"confunde_valor_absoluto"}],
+        feedback:{correct_es:"Primero multiplicación: (−2)×(−4)=+8; luego 3+8=11.",partials_es:{prioridad_operaciones:"Respeta el orden: multiplica antes de sumar/restar.",producto_signos_mal:"(−)×(−)=+; no puede dar −8.",invierte_signo:"Revisa el signo del producto antes de sumar.",confunde_valor_absoluto:"No ignores signos ni el orden de operaciones."},hint_es:"Evalúa primero la multiplicación, luego suma con 3."},
+        siguiente_si_correcta:"DIST_01", siguientes_por_error:{prioridad_operaciones:"ORD_REFUERZO_01"}
+      },
+      { id:"ORD_REFUERZO_01", skill:"orden_operaciones", level:1, stem_es:"Refuerzo: (−1) × (−5) + 2 =",
+        options:[{text_es:"7", key:"correcta"},{text_es:"−7", key:"producto_signos_mal"},{text_es:"−3", key:"prioridad_operaciones"},{text_es:"+3", key:"invierte_signo"},{text_es:"0", key:"confunde_valor_absoluto"}],
+        feedback:{correct_es:"(−1)×(−5)=+5; luego 5+2=7.",partials_es:{producto_signos_mal:"Dos negativos multiplicados dan positivo.",prioridad_operaciones:"Multiplica primero, luego suma.",invierte_signo:"Revisa el signo del producto.",confunde_valor_absoluto:"Mantén los signos y el orden correcto."},hint_es:"Calcula la multiplicación antes que la suma."},
+        siguiente_si_correcta:"ORD_01", siguientes_por_error:{}
+      },
+      { id:"DIST_01", skill:"distributiva_enteros", level:3, stem_es:"Aplica la distributiva: −3(2 − 5) =",
+        options:[{text_es:"+9", key:"correcta"},{text_es:"−9", key:"distributiva_mal"},{text_es:"+3", key:"confunde_valor_absoluto"},{text_es:"−3", key:"invierte_signo"},{text_es:"0", key:"anula_sumas_opuestas"}],
+        feedback:{correct_es:"Primero paréntesis: 2−5=−3; luego −3×(−3)=+9.",partials_es:{distributiva_mal:"Cuidado al distribuir el signo negativo: el producto de dos negativos es positivo.",confunde_valor_absoluto:"No ignores los signos dentro del paréntesis.",invierte_signo:"Verifica el signo final tras multiplicar (−)×(−).",anula_sumas_opuestas:"Aquí no hay números opuestos que sumen 0."},hint_es:"Resuelve primero el paréntesis, luego multiplica."},
+        siguiente_si_correcta:null, siguientes_por_error:{distributiva_mal:"DIST_REFUERZO_01"}
+      },
+      { id:"DIST_REFUERZO_01", skill:"distributiva_enteros", level:2, stem_es:"Refuerzo: −2(3 − 5) =",
+        options:[{text_es:"+4", key:"correcta"},{text_es:"−4", key:"distributiva_mal"},{text_es:"+2", key:"confunde_valor_absoluto"},{text_es:"−2", key:"invierte_signo"},{text_es:"0", key:"anula_sumas_opuestas"}],
+        feedback:{correct_es:"3−5=−2; luego −2×(−2)=+4.",partials_es:{distributiva_mal:"Recuerda: multiplicar dos negativos da positivo.",confunde_valor_absoluto:"Mantén los signos: 3−5=−2.",invierte_signo:"Revisa el signo final del producto.",anula_sumas_opuestas:"No hay términos opuestos."},hint_es:"Evalúa el paréntesis antes de multiplicar."},
+        siguiente_si_correcta:"DIST_01", siguientes_por_error:{}
+      }
+    ];
+
+    const QMAP = new Map(Q.map(q=>[q.id,q]));
+    function shuffled(arr){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+    const state = {student:null,score:0,asked:new Set(),history:[],counters:{},currentId:null,pendingNextId:null,usedHintOnThis:false,maxQuestions:8};
+
+    function generateAdaptiveCoach(q,key,name,correct){
+      const student=name||'Estudiante';
+      if(correct){return `Bien, ${student}. Prueba uno similar un poco más complejo: si tienes (−8) + (−6), suma 8+6=14 y conserva el signo: −14.`}
+      const ex={
+        suma_signos_iguales_mal:`Observa, ${student}: con signos iguales se suman los valores absolutos y se mantiene el signo. Ej.: (−2)+(−7)=−9.`,
+        confunde_valor_absoluto:`${student}, no ignores los signos. Ej.: (−9)+(−1) no es 8; se suman 9+1 y se conserva el negativo: −10.`,
+        invierte_signo:`${student}, al combinar −12 y +5 el resultado toma el signo del mayor absoluto (12): 12−5=7 ⇒ −7.`,
+        anula_sumas_opuestas:`${student}, solo se anulan opuestos exactos como +4 y −4. En (−3)+(−3) no son opuestos: da −6.`,
+        resta_negativo_mal:`${student}, recuerda: restar un negativo es sumar su opuesto. 5−(−2)=5+2=7.`,
+        producto_signos_mal:`${student}, dos negativos multiplicados dan positivo: (−3)×(−2)=+6.`,
+        prioridad_operaciones:`${student}, resuelve primero multiplicaciones/divisiones. 3+(−2)×(−4)=3+8=11.`,
+        distributiva_mal:`${student}, evalúa el paréntesis y luego multiplica: −3(2−5)=−3×(−3)=+9.`
+      };
+      return ex[key]||'';
+    }
+
+    function analyzeErrors(counters){
+      const entries=Object.entries(counters); if(entries.length===0){ return {headline:'No se detectaron patrones de error frecuentes. ¡Excelente trabajo!', tips:[]}; }
+      entries.sort((a,b)=>b[1]-a[1]); const [topKey,topCount]=entries[0];
+      const map={
+        suma_signos_iguales_mal:{why:'Confusión al sumar números con el mismo signo: se espera suma de valores absolutos y conservar el signo.',tips:['Repite la regla: signos iguales ⇒ suma absolutos y conserva el signo.','Practica 5 ejercicios con pares pequeños: (−2)+(−5), (−4)+(−3)…']},
+        confunde_valor_absoluto:{why:'Se ignoran los signos y solo se operan valores absolutos.',tips:['Escribe siempre el signo antes de operar.','Colorea con un marcador los números negativos para no perder el signo.']},
+        invierte_signo:{why:'Se elige el signo final incorrecto tras la operación.',tips:['Con signos distintos, el signo final es del número con mayor valor absoluto.','Verifica el signo al final con un ejemplo rápido.']},
+        anula_sumas_opuestas:{why:'Se cree que cualquier suma con negativos se anula a 0.',tips:['Solo se anulan números opuestos exactos (+a y −a).','Comprueba si realmente son opuestos.']},
+        resta_negativo_mal:{why:'No se aplica que restar un negativo equivale a sumar su opuesto.',tips:['Sustituye −(−b) por +b de forma mecánica.','Haz 3 ejemplos: 4−(−3), 1−(−5), −2−(−4).']},
+        producto_signos_mal:{why:'Regla de signos en multiplicación/división no consolidada.',tips:['Memoriza la regla de signos y repítela antes de multiplicar.','Crea una tabla de verdad de signos y practícala.']},
+        prioridad_operaciones:{why:'No se respeta el orden de operaciones (paréntesis, multiplicación/división, suma/resta).',tips:['Evalúa primero productos/divisiones, luego sumas/restas.','Subraya los paréntesis y resuélvelos antes que nada.']},
+        distributiva_mal:{why:'Errores al aplicar distributiva con signos negativos.',tips:['Resuelve el paréntesis y revisa signos antes de multiplicar.','Recuerda: (−)×(−)=+.']}
+      };
+      const info=map[topKey]||{why:'Patrón de error frecuente detectado.',tips:['Revisa las reglas del tema y practica ejemplos guiados.']};
+      return {headline:`Error más frecuente: ${labelMisconception(topKey)} (${topCount} vez/veces). ${info.why}`, tips:info.tips};
+    }
+
+    const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+    function show(id){["#screen-login","#screen-quiz","#screen-summary"].forEach(s=>$(s).style.display="none"); $(id).style.display="block"; if(id==="#screen-login") $('#input-name')?.focus();}
+    function updateMeta(){
+      $('#meta-student span').textContent=state.student||'—'; const q=QMAP.get(state.currentId);
+      $('#meta-skill span').textContent=labelSkill(q?.skill||''); $('#meta-level span').textContent=`Nivel ${q?.level ?? '—'}`; $('#meta-score span').textContent=`${state.score} pts`;
+      const p=Math.round((state.history.length/state.maxQuestions)*100); $('#bar').style.width=`${p}%`;
+    }
+    function labelSkill(s){return {suma_resta_enteros:'Suma y resta con enteros', producto_cociente_enteros:'Producto y cociente con signos', orden_operaciones:'Orden de operaciones', distributiva_enteros:'Propiedad distributiva'}[s]||s||'—'}
+
+    function renderQuestion(id){
+      const q=QMAP.get(id); if(!q){finish();return;} state.currentId=id; state.usedHintOnThis=false; $('#stem').textContent=q.stem_es;
+      const opts=$('#options'); opts.innerHTML=''; shuffled(q.options).forEach((op,i)=>{ const b=document.createElement('button'); b.className='option'; b.innerHTML=`<strong>${i+1}.</strong> ${op.text_es}`; b.dataset.key=op.key; b.addEventListener('click',()=>handleSelect(op.key,b)); opts.appendChild(b); });
+      const fb=$('#feedback'); fb.style.display='none'; fb.className='panel-feedback'; fb.innerHTML=''; $('#btn-next').disabled=true; updateMeta();
+    }
+
+    function handleSelect(key,btn){
+      const q=QMAP.get(state.currentId); $$('#options .option').forEach(o=>o.disabled=true);
+      const correct=(key==='correcta'); const cls=correct?'ok':'partial'; btn.classList.add(correct?'k-correct':'k-partial');
+      let delta=correct?10:4; if(state.usedHintOnThis) delta-=1; state.score=Math.max(0,state.score+delta);
+      if(!correct){ state.counters[key]=(state.counters[key]||0)+1; }
+      state.history.push({id:q.id,key,correct}); state.asked.add(q.id);
+      const fb=$('#feedback'); fb.style.display='block'; fb.className=`panel-feedback ${cls}`;
+      const base=correct?q.feedback.correct_es:(q.feedback.partials_es[key]||'Piensa en la regla y vuelve a intentarlo.');
+      const extra=generateAdaptiveCoach(q,key,state.student,correct);
+      fb.innerHTML=`<div class="title">${correct?'¡Correcto!':'Revisa esto:'}</div><div>${base}</div>${extra?`<div style='margin-top:8px'>${extra}</div>`:''}<div class="small" style="margin-top:6px">Puntos de esta pregunta: <strong>${delta}</strong></div>`;
+      state.pendingNextId = correct ? (q.siguiente_si_correcta || pickHarderInSkill(q)) : ((q.siguientes_por_error&&q.siguientes_por_error[key]) || pickRemedialForKey(q.skill,key));
+      $('#btn-next').disabled=false; updateMeta();
+    }
+
+    function pickHarderInSkill(q){const c=Q.filter(x=>x.skill===q.skill && x.level>q.level).sort((a,b)=>a.level-b.level); for(const it of c){if(!state.asked.has(it.id)) return it.id} return pickAnyUnused()}
+    function pickRemedialForKey(skill,key){const c=Q.filter(x=>x.skill===skill && x.level<=2 && x.options.some(o=>o.key===key)); for(const it of c){if(!state.asked.has(it.id)) return it.id} return pickAnyUnused()}
+    function pickAnyUnused(){for(const q of Q){if(!state.asked.has(q.id)) return q.id} return null}
+
+    function next(){ if(state.history.length>=state.maxQuestions || !state.pendingNextId){finish();return;} renderQuestion(state.pendingNextId); }
+    function finish(){
+      const totalQ=state.history.length, maxPts=totalQ*10; $('#sum-student').textContent=state.student||'—';
+      $('#sum-score').textContent=`${state.score} de ${maxPts} pts`; $('#sum-count').textContent=String(totalQ);
+      $('#sum-correct').textContent=String(state.history.filter(h=>h.correct).length);
+      const ul=$('#sum-errors'); ul.innerHTML=''; const analysis=analyzeErrors(state.counters);
+      const li=document.createElement('li'); li.textContent=analysis.headline; ul.appendChild(li);
+      if(analysis.tips?.length){ const tips=document.createElement('ul'); tips.style.marginTop='6px'; tips.style.paddingLeft='18px'; analysis.tips.forEach(t=>{const x=document.createElement('li'); x.textContent=t; tips.appendChild(x)}); ul.appendChild(tips); }
+      show('#screen-summary');
+    }
+
+    function labelMisconception(k){ return {suma_signos_iguales_mal:'Suma de negativos mal aplicada',confunde_valor_absoluto:'Ignora los signos (solo valores absolutos)',invierte_signo:'Invierte el signo final',anula_sumas_opuestas:'Cree que se anulan a 0',resta_negativo_mal:'Resta de negativo mal aplicada',producto_signos_mal:'Regla de signos (producto/división) mal aplicada',prioridad_operaciones:'No respeta el orden de operaciones',distributiva_mal:'Distributiva mal aplicada'}[k]||k }
+
+    function useHint(){ if(state.usedHintOnThis) return; const q=QMAP.get(state.currentId); if(!q?.feedback?.hint_es) return; state.usedHintOnThis=true; const fb=$('#feedback'); fb.style.display='block'; fb.className='panel-feedback partial'; fb.innerHTML=`<div class="title">Pista</div><div>${q.feedback.hint_es}</div><div class="small" style="margin-top:6px">Se descontará 1 punto en esta pregunta.</div>`; }
+
+    function attachShortcuts(){
+      window.addEventListener('keydown',e=>{ if($('#screen-quiz').style.display!=='block') return; if(e.key>='1' && e.key<='5'){ const idx=Number(e.key)-1; const btn=$(`#options .option:nth-child(${idx+1})`); if(btn && !btn.disabled) btn.click(); } if(e.key==='Enter' && !$('#btn-next').disabled) $('#btn-next').click(); });
+    }
+
+    function resetAll(){ state.student=null; state.score=0; state.asked.clear(); state.history=[]; state.counters={}; state.currentId=null; state.pendingNextId=null; state.usedHintOnThis=false; $('#input-name').value=''; show('#screen-login'); }
+    function start(){ const name=$('#input-name').value.trim(); state.student=name || 'Estudiante'; show('#screen-quiz'); renderQuestion('NEG_SUM_01'); updateMeta(); }
+
+    // Tests rápidos (consola)
+    function runDevTests(){
+      try{ console.log('%c[Tests] Iniciando','color: #2563eb');
+        const t1=generateAdaptiveCoach(Q[0],'suma_signos_iguales_mal','Test',false); console.assert(typeof t1==='string' && t1.length>0,'generateAdaptiveCoach parcial');
+        const t2=generateAdaptiveCoach(Q[0],'correcta','Test',true); console.assert(typeof t2==='string' && t2.length>0,'generateAdaptiveCoach correcta');
+        let firstCorrect=0; for(let i=0;i<50;i++){ if(shuffled(Q[0].options)[0].key==='correcta') firstCorrect++; } console.assert(firstCorrect>5 && firstCorrect<45,'shuffled distribuye posiciones');
+        console.log('%c[Tests] OK','color:#16a34a');
+      }catch(err){ console.warn('[Tests] Error:',err); }
+    }
+
+    document.addEventListener('DOMContentLoaded',()=>{
+      show('#screen-login'); attachShortcuts(); runDevTests();
+      $('#btn-start').addEventListener('click',start);
+      $('#input-name').addEventListener('keydown',e=>{ if(e.key==='Enter') start(); });
+      $('#btn-next').addEventListener('click',next);
+      $('#btn-reset').addEventListener('click',resetAll);
+      $('#btn-again').addEventListener('click',resetAll);
+      $('#btn-hint').addEventListener('click',useHint);
+    });
+  </script>
+</body>
+</html>
